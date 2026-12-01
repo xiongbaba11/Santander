@@ -26,10 +26,22 @@ jobs:
           sudo xcode-select --switch /Applications/Xcode_16.4.app
           sudo xcodebuild -runFirstLaunch
           xcodebuild -version
-          xcodebuild -showsdks
 
-      - name: Build SantanderTrollStore.tipa
+      - name: Patch SantanderWrappers and Build SantanderTrollStore.tipa
         run: |
+          APP_TMP="${TMPDIR}/santander"
+          xcodebuild -resolvePackageDependencies -project Santander.xcodeproj -scheme Santander -derivedDataPath "$APP_TMP"
+          python3 - <<'PY'
+          import os, pathlib
+          app_tmp = os.environ["TMPDIR"].rstrip("/") + "/santander"
+          p = pathlib.Path(app_tmp) / "SourcePackages/checkouts/SantanderWrappers/Sources/AssetCatalogWrapper/AssetCatalogWrapper.swift"
+          s = p.read_text()
+          old = "                view.clipsToBounds = true\n            }"
+          new = "                view.clipsToBounds = true\n            case .rawData(_):\n                break\n            }"
+          assert old in s, "patch target not found"
+          p.write_text(s.replace(old, new, 1))
+          print("Patched AssetCatalogWrapper.swift successfully")
+          PY
           make
           ls -la build/
 
