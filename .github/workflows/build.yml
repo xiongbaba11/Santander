@@ -39,6 +39,7 @@ jobs:
           old = "                view.clipsToBounds = true\n            }"
           new = "                view.clipsToBounds = true\n            case .rawData(_):\n                break\n            }"
           assert old in s, "patch target not found"
+          os.chmod(p, 0o644)
           p.write_text(s.replace(old, new, 1))
           print("Patched AssetCatalogWrapper.swift successfully")
           PY
