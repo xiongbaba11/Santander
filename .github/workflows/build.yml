@@ -1,69 +1,42 @@
-name: CI
+name: Build Santander TIPA
 
 on:
   push:
-    branches:
-      - main
-      - Antoine/root-helper-proper
-    paths-ignore:
-      - '**/*.md'
-      - 'README.md'
-      - '.gitignore'
-  pull_request:
-    branches:
-      - main
-    paths-ignore:
-      - '**/*.md'
-      - 'README.md'
-      - '.gitignore'
+    branches: [main]
   workflow_dispatch:
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
 
 jobs:
   build:
-    name: Build
-    runs-on: macos-12
-
+    runs-on: macos-14
     steps:
-      - name: Checkout
-        uses: actions/checkout@v3
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Set up Procursus
-        uses: beerpiss/procursus-action@v2
-        with:
-          packages: ldid
-          cache: true
-          cache-path: ~/__cache
-
-      - name: Select Xcode version (14.0)
+      - name: Install ldid
         run: |
-          sudo xcode-select --switch /Applications/Xcode_14.0.app
+          brew install ldid-procursus
+          which ldid
 
-      - name: Build IPA
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          if [ -d "/Applications/Xcode_15.4.app" ]; then
+            sudo xcode-select --switch /Applications/Xcode_15.4.app
+          fi
+          xcodebuild -version
+
+      - name: Build SantanderTrollStore.tipa
         run: |
           make
+          ls -la build/
 
-      - name: Permasign IPA
-        uses: permasigner/action@v1.1.0
+      - name: Upload Santander TIPA
+        uses: actions/upload-artifact@v4
         with:
-          input: "${{ github.workspace }}/build/Santander.ipa"
-          output: "${{ github.workspace }}/build/Santander.deb"
-          entitlements: "${{ github.workspace }}/entitlements-TS.plist"
-          args: "--author Antoine"
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v3.1.0
-        with:
-          name: SantanderJailed
-          path: ${{ github.workspace }}/build/SantanderJailed.ipa
-
-      - name: Upload IPA for TrollStore
-        uses: actions/upload-artifact@v3.1.0
-        with:
-          name: SantanderTrollStore
-          path: ${{ github.workspace }}/build/SantanderTrollStore.tipa
-
-      - name: Upload Permasigned deb
-        uses: actions/upload-artifact@v3.1.0
-        with:
-          name: SantanderJailbroken
-          path: ${{ github.workspace }}/build/Santander.deb
+          name: SantanderTrollStore-TIPA
+          path: build/SantanderTrollStore.tipa
+          if-no-files-found: error
