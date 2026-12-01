@@ -11,7 +11,7 @@ env:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,8 +24,9 @@ jobs:
       - name: Select Xcode
         run: |
           ls -d /Applications/Xcode*.app
-          if [ -d "/Applications/Xcode_15.4.app" ]; then
-            sudo xcode-select --switch /Applications/Xcode_15.4.app
+          OLDEST_XCODE=$(ls -d /Applications/Xcode_1*.app 2>/dev/null | sort -V | head -n1)
+          if [ -n "$OLDEST_XCODE" ]; then
+            sudo xcode-select --switch "$OLDEST_XCODE"
           fi
           xcodebuild -version
 
